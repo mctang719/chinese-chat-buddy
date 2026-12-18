@@ -142,7 +142,7 @@ async function turn(userText, isQ = false, spoken = false) {
     });
     const r = await res.json().catch(() => ({}));
     if (res.status === 401) { busy = false; if (userText != null) S.msgs.pop(); openGate('That passcode didn\u2019t work.'); renderChat(); return; }
-    if (!res.ok) throw {code: r.error};
+    if (!res.ok) throw {code: r.error, detail: (r.detail || '') + ' [HTTP ' + res.status + ']'};
     if (!r || (!r.zh && !r.help)) throw {code: 'empty'};
     const me = userText != null ? S.msgs[S.msgs.length - 1] : null;
     if (me && !isQ && r.correction && r.correction.zh) me.corr = {zh: String(r.correction.zh), py: String(r.correction.py || ''), note: String(r.correction.note || ''), good: !!r.correction.good};
@@ -157,7 +157,7 @@ async function turn(userText, isQ = false, spoken = false) {
     S.msgs.push({role:'ai', zh:String(r.zh || ''), py:String(r.py || ''), en:String(r.en || ''), help:String(r.help || ''), vocab:arr(r.vocab), sugg:arr(r.suggestions)});
     if (S.opts.read && r.zh) speak(String(r.zh), S.opts.rate);
   } catch (e) {
-    lastErr = e?.code === 'rate_limited' ? 'Too many messages for a moment. Wait a bit, then' : 'Something went wrong.';
+    lastErr = e?.code === 'rate_limited' ? 'Too many messages for a moment. Wait a bit, then' : 'Something went wrong: ' + (e?.code || e?.message || 'network error') + (e?.detail ? ' \u2014 ' + e.detail : '');
   }
   busy = false; save(); renderLevel(); renderChat();
 }
